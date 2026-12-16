@@ -376,6 +376,7 @@
     $("evSheet").hidden = false;
   }
   function closeEventSheet() { $("evSheet").hidden = true; }
+  function sheetOpen() { var s = $("evSheet"); return !!s && !s.hidden; }
 
   function renderWho() {
     var box = $("evWho");
@@ -489,11 +490,13 @@
     $("prev").addEventListener("click", function () { shift(-1); });
     $("next").addEventListener("click", function () { shift(1); });
     $("todayBtn").addEventListener("click", goToday);
-    $("addEventBtn").addEventListener("click", openEventSheet);
-    $("evClose").addEventListener("click", closeEventSheet);
-    $("evSheet").addEventListener("click", function (e) { if (e.target === $("evSheet")) closeEventSheet(); });
-    $("evAllDay").addEventListener("change", function () { $("evTimeRow").hidden = $("evAllDay").checked; });
-    $("evForm").addEventListener("submit", saveEvent);
+    if ($("addEventBtn") && $("evSheet")) {   // only if index.html has the Add event parts
+      $("addEventBtn").addEventListener("click", openEventSheet);
+      $("evClose").addEventListener("click", closeEventSheet);
+      $("evSheet").addEventListener("click", function (e) { if (e.target === $("evSheet")) closeEventSheet(); });
+      $("evAllDay").addEventListener("change", function () { $("evTimeRow").hidden = $("evAllDay").checked; });
+      $("evForm").addEventListener("submit", saveEvent);
+    }
 
     document.addEventListener("change", function (e) {
       var t = e.target;
@@ -530,7 +533,7 @@
     function poke() {
       clearTimeout(idle);
       idle = setTimeout(function () {
-        if (state.adding || !$("evSheet").hidden) return;
+        if (state.adding || sheetOpen()) return;
         state.filter = null; state.view = store(VIEW_STORE) === "day" ? "day" : "week";
         state.anchor = startOfDay(new Date()); load();
       }, IDLE_RESET_MS);
@@ -565,5 +568,5 @@
       load(true);
     }
   }, 15000);
-  setInterval(function () { if (!state.adding && $("evSheet").hidden) load(true); }, (CFG.refreshMinutes || 5) * 60000);
+  setInterval(function () { if (!state.adding && !sheetOpen()) load(true); }, (CFG.refreshMinutes || 5) * 60000);
 })();
