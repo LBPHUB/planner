@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bourke Hub">
+<meta name="theme-color" content="#FBF8F3">
+<title>Bourke family hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="lock" class="lock" hidden>
+  <form id="lockForm" class="lock-card">
+    <div class="lock-title">Bourke family hub</div>
+    <p class="lock-text">Enter the family code once. This device will remember it.</p>
+    <label class="sr-only" for="lockInput">Family code</label>
+    <input id="lockInput" type="password" autocomplete="current-password" placeholder="Family code" required>
+    <button type="submit" class="btn-dark">Unlock</button>
+    <p id="lockError" class="lock-error" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="app">
+  <header class="top">
+    <div class="clock">
+      <div class="time" id="time">--:--</div>
+      <div class="date">
+        <div class="dow" id="dow"></div>
+        <div class="dmy" id="dmy"></div>
+      </div>
+    </div>
+
+    <div class="views" role="tablist" aria-label="Calendar view">
+      <button role="tab" data-view="day">Day</button>
+      <button role="tab" data-view="week">Week</button>
+      <button role="tab" data-view="month">Month</button>
+    </div>
+
+    <div class="legend" id="legend" aria-label="Show one person"></div>
+  </header>
+
+  <main class="main">
+    <section class="cal-card" aria-label="Calendar">
+      <div class="cal-nav">
+        <button class="nav-btn" id="prev" aria-label="Previous">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="today-btn" id="todayBtn">Today</button>
+        <button class="nav-btn" id="next" aria-label="Next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div id="cal" class="cal"></div>
+      <div id="status" class="status" role="status"></div>
+    </section>
+
+    <aside class="side" aria-label="Lists">
+      <section class="list-card">
+        <h2>To-dos</h2>
+        <div id="todos"></div>
+      </section>
+      <section class="list-card shopping">
+        <div class="list-head">
+          <h2>Shopping list</h2>
+          <button class="add-round" data-add="Shopping" aria-label="Add to shopping list">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div id="shopping"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
