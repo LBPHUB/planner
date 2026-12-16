@@ -257,7 +257,7 @@
     return fetch(CFG.endpoint + "?" + qs + "&key=" + encodeURIComponent(key || ""), { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data && data.error === "locked") { store(KEY_STORE, null); showLock("That code didn't work. Try again."); throw new Error("locked"); }
+        if (data && data.error === "locked") { store(KEY_STORE, null); showLock("That PIN didn't work. Try again. (Too many wrong tries locks it for an hour.)"); throw new Error("locked"); }
         if (data && data.error) throw new Error(data.error);
         return data;
       });
@@ -268,30 +268,66 @@
     return fetch(CFG.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data && data.error === "locked") { store(KEY_STORE, null); showLock("Please enter the family code again."); throw new Error("locked"); }
+        if (data && data.error === "locked") { store(KEY_STORE, null); showLock("Please enter the family PIN again."); throw new Error("locked"); }
         if (data && data.error) throw new Error(data.error);
         return data;
       });
+  }
+
+  // Fetch a wide window (2 months back, a year ahead) in one go, so flicking
+  // between days, weeks and months never has to wait for Google.
+  var CACHE_STORE = "lbp.cache";
+  var inFlight = null;
+
+  function wideRange(r) {
+    var today = startOfDay(new Date());
+    var s = addDays(today, -62), e = addDays(today, 400);
+    return { start: r.start < s ? r.start : s, end: r.end > e ? r.end : e };
+  }
+
+  function applyData(data, range) {
+    state.events = (data.events || []).map(tagEvent);
+    state.lists = data.lists || {};
+    state.loaded = range;
+  }
+
+  function saveCache(data, range) {
+    try { localStorage.setItem(CACHE_STORE, JSON.stringify({ data: data, start: ymd(range.start), end: ymd(range.end), at: Date.now() })); } catch (e) {}
+  }
+
+  function loadCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CACHE_STORE) || "null");
+      if (!c || !c.data) return;
+      applyData(c.data, { start: parseYmd(c.start), end: parseYmd(c.end) });
+      state.lastSync = new Date(c.at);
+    } catch (e) {}
   }
 
   function load(force) {
     var r = neededRange();
     if (DEMO) { demoLoad(r); render(); return Promise.resolve(); }
     if (!store(KEY_STORE)) { showLock(); return Promise.resolve(); }
-    if (!force && state.loaded && r.start >= state.loaded.start && r.end <= state.loaded.end) { render(); return Promise.resolve(); }
-    return api({ action: "data", start: ymd(r.start), end: ymd(r.end) }).then(function (data) {
-      state.events = (data.events || []).map(tagEvent);
-      state.lists = data.lists || {};
-      state.loaded = r;
+
+    render();   // always show what we have straight away
+    var covered = state.loaded && r.start >= state.loaded.start && r.end <= state.loaded.end;
+    if (!force && covered) return Promise.resolve();
+    if (inFlight) return inFlight;
+
+    var range = wideRange(r);
+    inFlight = api({ action: "data", start: ymd(range.start), end: ymd(range.end) }).then(function (data) {
+      applyData(data, range);
+      saveCache(data, range);
       state.lastSync = new Date();
       state.error = null;
       hideLock();
-      render();
+      if (!state.adding) render(); else { renderCal(); }
     }).catch(function (e) {
-      if (e.message === "locked") return;
+      if (e.message === "locked") { try { localStorage.removeItem(CACHE_STORE); } catch (x) {} return; }
       state.error = "Can't reach Google right now. Showing the last update" + (state.lastSync ? " from " + fmtTime(state.lastSync) : "") + ".";
-      render();
-    });
+      renderCal();
+    }).then(function () { inFlight = null; });
+    return inFlight;
   }
 
   function findItem(list, id) { return (state.lists[list] || []).filter(function (it) { return it.id === id; })[0]; }
@@ -318,6 +354,81 @@
       state.error = "Couldn't add “" + text + "”. Try again.";
       render();
     });
+  }
+
+  // ---------- add event ----------
+  var evWho = [];
+  function openEventSheet() {
+    evWho = [];
+    $("evWhat").value = "";
+    $("evAllDay").checked = false;
+    $("evTimeRow").hidden = false;
+    $("evError").textContent = "";
+    $("evSave").disabled = false;
+    $("evSave").textContent = "Save to calendar";
+    // default date: the day being looked at, or today if it's on screen
+    var today = startOfDay(new Date()), d;
+    if (state.view === "day") d = state.anchor;
+    else if (state.view === "week") { var ws = startOfWeek(state.anchor); d = sameDay(ws, startOfWeek(today)) ? today : ws; }
+    else { var ms = startOfMonth(state.anchor); d = ms.getTime() === startOfMonth(today).getTime() ? today : ms; }
+    $("evDate").value = ymd(d);
+    renderWho();
+    $("evSheet").hidden = false;
+  }
+  function closeEventSheet() { $("evSheet").hidden = true; }
+
+  function renderWho() {
+    var box = $("evWho");
+    box.innerHTML = "";
+    PEOPLE.concat([FAMILY]).forEach(function (p) {
+      var on = p === FAMILY ? evWho.length === 0 : evWho.indexOf(p) > -1;
+      var b = el("button", "chip");
+      b.type = "button";
+      b.style.background = p.color;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.innerHTML = '<span class="initial" style="color:' + p.strong + '">' + esc(p.name.charAt(0)) + "</span>" + esc(p.name);
+      b.addEventListener("click", function () {
+        if (p === FAMILY) evWho = [];
+        else if (evWho.indexOf(p) > -1) evWho = evWho.filter(function (x) { return x !== p; });
+        else evWho = evWho.concat([p]);
+        renderWho();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function saveEvent(e) {
+    e.preventDefault();
+    var what = $("evWhat").value.trim(), date = $("evDate").value, allDay = $("evAllDay").checked;
+    var time = $("evTime").value || "09:00", minutes = +$("evLen").value || 60;
+    if (!what) { $("evError").textContent = "Type what the event is."; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("evError").textContent = "Pick a date."; return; }
+    var ordered = PEOPLE.filter(function (p) { return evWho.indexOf(p) > -1; });
+    var title = ordered.length ? ordered.map(function (p) { return p.name; }).join(", ") + ": " + what : what;
+
+    var raw = { id: "new-" + Date.now(), title: title, allDay: allDay };
+    if (allDay) { raw.start = date; raw.end = ymd(addDays(parseYmd(date), 1)); }
+    else {
+      var t = time.split(":"), s = parseYmd(date); s.setHours(+t[0], +t[1], 0, 0);
+      raw.start = s.toISOString(); raw.end = new Date(s.getTime() + minutes * 60000).toISOString();
+    }
+    function done() {
+      state.events.push(tagEvent(raw));
+      state.anchor = parseYmd(date);
+      closeEventSheet();
+      render();
+    }
+    if (DEMO) { done(); return; }
+    $("evSave").disabled = true;
+    $("evSave").textContent = "Saving…";
+    apiPost({ action: "addEvent", title: title, date: date, allDay: allDay, time: time, minutes: minutes })
+      .then(function () { done(); state.loaded = null; setTimeout(function () { load(true); }, 1500); })
+      .catch(function (err) {
+        if (err.message === "locked") { closeEventSheet(); return; }
+        $("evSave").disabled = false;
+        $("evSave").textContent = "Save to calendar";
+        $("evError").textContent = "Couldn't save it. Check the internet and try again.";
+      });
   }
 
   // ---------- sample data for demo mode ----------
@@ -378,6 +489,11 @@
     $("prev").addEventListener("click", function () { shift(-1); });
     $("next").addEventListener("click", function () { shift(1); });
     $("todayBtn").addEventListener("click", goToday);
+    $("addEventBtn").addEventListener("click", openEventSheet);
+    $("evClose").addEventListener("click", closeEventSheet);
+    $("evSheet").addEventListener("click", function (e) { if (e.target === $("evSheet")) closeEventSheet(); });
+    $("evAllDay").addEventListener("change", function () { $("evTimeRow").hidden = $("evAllDay").checked; });
+    $("evForm").addEventListener("submit", saveEvent);
 
     document.addEventListener("change", function (e) {
       var t = e.target;
@@ -414,7 +530,7 @@
     function poke() {
       clearTimeout(idle);
       idle = setTimeout(function () {
-        if (state.adding) return;
+        if (state.adding || !$("evSheet").hidden) return;
         state.filter = null; state.view = store(VIEW_STORE) === "day" ? "day" : "week";
         state.anchor = startOfDay(new Date()); load();
       }, IDLE_RESET_MS);
@@ -435,6 +551,7 @@
 
   wire();
   renderClock();
+  if (!DEMO && store(KEY_STORE)) loadCache();   // instant first screen from last visit
   load(true);
   keepAwake();
 
@@ -448,5 +565,5 @@
       load(true);
     }
   }, 15000);
-  setInterval(function () { if (!state.adding) { state.loaded = null; load(true); } }, (CFG.refreshMinutes || 5) * 60000);
+  setInterval(function () { if (!state.adding && $("evSheet").hidden) load(true); }, (CFG.refreshMinutes || 5) * 60000);
 })();

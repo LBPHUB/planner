@@ -167,6 +167,36 @@ button { cursor: pointer; }
 .add-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); background: var(--bg); border-radius: 12px; padding: 9px 12px; font-size: 16px; }
 .add-row button { border: 0; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 0 14px; font-weight: 800; min-height: 44px; }
 
+/* ---------- Add event ---------- */
+.add-ev-btn {
+  border: 0; background: var(--ink); color: var(--bg); border-radius: 999px; min-height: 44px;
+  padding: 0 16px 0 12px; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px;
+}
+.add-ev-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.sheet { position: fixed; inset: 0; background: rgba(30, 25, 20, 0.35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+.sheet-card {
+  background: var(--card); color: var(--ink); border-radius: 26px; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  width: 100%; max-width: 480px; max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 14px;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.sheet-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.field { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; flex: 1; }
+.field label, .field legend { font-size: 13px; font-weight: 800; color: var(--muted); padding: 0; }
+.field input, .field select {
+  border: 1.5px solid var(--line); background: var(--bg); border-radius: 12px; padding: 11px 12px;
+  font-size: 16px; min-height: 46px; width: 100%; color: var(--ink);
+}
+.row2 { display: flex; gap: 12px; align-items: flex-end; }
+.allday { display: flex; align-items: center; gap: 8px; font-weight: 700; min-height: 46px; padding-right: 4px; white-space: nowrap; }
+.allday input { width: 22px; height: 22px; margin: 0; }
+.who { display: flex; flex-wrap: wrap; gap: 8px; }
+.who .chip { outline: 2.5px solid transparent; outline-offset: 2px; opacity: .55; }
+.who .chip[aria-pressed="true"] { opacity: 1; outline-color: var(--ink); }
+.ev-error { margin: 0; color: #B3261E; font-weight: 700; min-height: 0; }
+.ev-error:empty { display: none; }
+
 /* ---------- Lock screen ---------- */
 .lock { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
 .lock-card { background: var(--card); border-radius: 26px; box-shadow: var(--shadow); padding: 32px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
@@ -196,6 +226,8 @@ button { cursor: pointer; }
   .side { width: 100%; }
   .cal { overflow: visible; }
   .cal-title { font-size: 16px; }
+  .add-ev-btn span { display: none; }
+  .add-ev-btn { padding: 0; width: 44px; justify-content: center; }
 
   /* Week becomes a list of days on phones */
   .week { grid-template-columns: 1fr; gap: 6px; }
