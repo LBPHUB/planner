@@ -148,7 +148,11 @@ button { cursor: pointer; }
 }
 .list-card h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .list-head { display: flex; justify-content: space-between; align-items: center; }
-.shopping { flex: 1; }
+/* Both list cards share the side column; a long list scrolls inside its own card */
+.side .list-card { flex: 1.4 1 0; min-height: 170px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.side .list-card.shopping { flex: 1 1 0; }
+.list-card h2, .list-head { position: sticky; top: -14px; background: var(--card); padding-top: 14px; margin-top: -14px; z-index: 1; }
+.list-head h2 { position: static; margin: 0; padding: 0; }
 .group { display: flex; flex-direction: column; gap: 2px; }
 .group + .group { margin-top: 6px; }
 .group-head { display: flex; align-items: center; justify-content: space-between; }
@@ -197,6 +201,18 @@ button { cursor: pointer; }
 .ev-error { margin: 0; color: #B3261E; font-weight: 700; min-height: 0; }
 .ev-error:empty { display: none; }
 
+/* ---------- Pull to refresh ---------- */
+.ptr {
+  position: fixed; top: 0; left: 50%; transform: translate(-50%, -50px); opacity: 0; z-index: 30;
+  display: flex; align-items: center; gap: 8px; padding: 9px 16px 9px 12px; border-radius: 999px;
+  background: var(--card); color: var(--ink); box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  font-size: 14px; font-weight: 800; pointer-events: none; transition: transform .2s, opacity .2s;
+}
+.ptr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.ptr.ready svg { transform: rotate(180deg); }
+.ptr.spinning svg { animation: ptrspin .8s linear infinite; }
+@keyframes ptrspin { to { transform: rotate(360deg); } }
+
 /* ---------- Lock screen ---------- */
 .lock { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 10; }
 .lock-card { background: var(--card); border-radius: 26px; box-shadow: var(--shadow); padding: 32px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
@@ -224,6 +240,7 @@ button { cursor: pointer; }
   .chip { flex-shrink: 0; }
   .main { flex-direction: column; }
   .side { width: 100%; }
+  .side .list-card, .side .list-card.shopping { flex: none; min-height: 0; overflow: visible; }
   .cal { overflow: visible; }
   .cal-title { font-size: 16px; }
   .add-ev-btn span { display: none; }
