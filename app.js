@@ -520,6 +520,41 @@
       load(true);
     });
 
+    // pull down from the top to refresh (works on phones, iPads and Home Screen app)
+    var ptr = el("div", "ptr", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Pull to refresh</span>');
+    ptr.setAttribute("aria-hidden", "true");
+    document.body.appendChild(ptr);
+    var py = null, pdy = 0, PULL = 80;
+    function scrolledInside(t) {
+      for (var n = t; n && n !== document.body; n = n.parentNode) { if (n.scrollTop > 0) return true; }
+      return (window.scrollY || document.documentElement.scrollTop) > 0;
+    }
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || !$("lock").hidden || sheetOpen() || scrolledInside(e.target)) { py = null; return; }
+      py = e.touches[0].clientY; pdy = 0;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (py === null) return;
+      pdy = Math.max(0, e.touches[0].clientY - py);
+      if (pdy < 10) return;
+      var d = Math.min(pdy, PULL * 1.5);
+      ptr.style.transform = "translate(-50%," + (d * 0.6 - 50) + "px)";
+      ptr.style.opacity = Math.min(1, d / PULL);
+      ptr.classList.toggle("ready", pdy > PULL);
+      ptr.querySelector("span").textContent = pdy > PULL ? "Let go to refresh" : "Pull to refresh";
+    }, { passive: true });
+    document.addEventListener("touchend", function () {
+      if (py === null) return;
+      var go = pdy > PULL;
+      py = null;
+      if (!go) { ptr.style.transform = ""; ptr.style.opacity = ""; ptr.classList.remove("ready"); return; }
+      ptr.classList.add("spinning");
+      ptr.querySelector("span").textContent = "Refreshing…";
+      ptr.style.transform = "translate(-50%,10px)";
+      var done = function () { setTimeout(function () { ptr.classList.remove("spinning", "ready"); ptr.style.transform = ""; ptr.style.opacity = ""; }, 300); };
+      (DEMO ? Promise.resolve() : load(true)).then(done, done);
+    }, { passive: true });
+
     // swipe left/right on the calendar
     var sx = 0, sy = 0;
     $("cal").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
