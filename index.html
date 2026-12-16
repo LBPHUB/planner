@@ -23,9 +23,9 @@
 <div id="lock" class="lock" hidden>
   <form id="lockForm" class="lock-card">
     <div class="lock-title">Bourke family hub</div>
-    <p class="lock-text">Enter the family code once. This device will remember it.</p>
-    <label class="sr-only" for="lockInput">Family code</label>
-    <input id="lockInput" type="password" autocomplete="current-password" placeholder="Family code" required>
+    <p class="lock-text">Enter the family PIN once. This device will remember it.</p>
+    <label class="sr-only" for="lockInput">Family PIN</label>
+    <input id="lockInput" type="password" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="PIN" required>
     <button type="submit" class="btn-dark">Unlock</button>
     <p id="lockError" class="lock-error" role="alert"></p>
   </form>
@@ -57,6 +57,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
         <div class="cal-title" id="calTitle"></div>
+        <button class="add-ev-btn" id="addEventBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add event</span>
+        </button>
         <button class="today-btn" id="todayBtn">Today</button>
         <button class="nav-btn" id="next" aria-label="Next">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -82,6 +86,56 @@
       </section>
     </aside>
   </main>
+</div>
+
+<div id="evSheet" class="sheet" hidden>
+  <form id="evForm" class="sheet-card" aria-labelledby="evHead">
+    <div class="sheet-head">
+      <h2 id="evHead">Add event</h2>
+      <button type="button" class="nav-btn" id="evClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <fieldset class="field">
+      <legend>Who's it for?</legend>
+      <div class="who" id="evWho"></div>
+    </fieldset>
+
+    <div class="field">
+      <label for="evWhat">What</label>
+      <input id="evWhat" type="text" autocomplete="off" enterkeyhint="done" placeholder="e.g. Dance" required maxlength="120">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="evDate">Date</label>
+        <input id="evDate" type="date" required>
+      </div>
+      <label class="allday"><input id="evAllDay" type="checkbox"> All day</label>
+    </div>
+
+    <div class="row2" id="evTimeRow">
+      <div class="field">
+        <label for="evTime">Start time</label>
+        <input id="evTime" type="time" value="16:00" step="300">
+      </div>
+      <div class="field">
+        <label for="evLen">How long</label>
+        <select id="evLen">
+          <option value="30">30 minutes</option>
+          <option value="60" selected>1 hour</option>
+          <option value="90">1½ hours</option>
+          <option value="120">2 hours</option>
+          <option value="180">3 hours</option>
+          <option value="240">4 hours</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="ev-error" id="evError" role="alert"></p>
+    <button type="submit" class="btn-dark" id="evSave">Save to calendar</button>
+  </form>
 </div>
 
 <script src="config.js"></script>
